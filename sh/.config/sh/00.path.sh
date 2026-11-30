@@ -33,7 +33,7 @@ path_remove() {
     # Join the remaining entries back into a colon-separated PATH.
     PATH=$(printf "%s\n" "${PATH:-}" | tr ":" "\n" |
         grep -Fvx -e "$__remove_entry" -e "$__remove_entry/" |
-        paste -s -d ":" -)
+        command paste -s -d ":" -)
     unset __remove_entry
     export PATH
 }
@@ -50,7 +50,7 @@ path_replace() {
             $0 == old { print new; next }
             { print }
         ' |
-        paste -s -d ":" -)
+        command paste -s -d ":" -)
     unset __old __new
     export PATH
 }
