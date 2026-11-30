@@ -5,6 +5,7 @@ return {
     },
     opts = {
         filewatching = "roslyn",
+        lock_target = true,
     },
     init = function()
         vim.lsp.config("roslyn", {
