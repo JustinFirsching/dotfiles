@@ -9,81 +9,66 @@ _clipboard_has() {
 }
 
 _clipboard_backend() {
-    if [ -n "${TMUX:-}" ] && _clipboard_has tmux; then
-        printf '%s\n' tmux
-        return
-    fi
-
     case $(uname -s) in
         Darwin)
             _clipboard_has pbcopy pbpaste && {
-                printf '%s\n' mac
+                echo mac
                 return
             }
             ;;
         Linux)
-            if _clipboard_has powershell.exe &&
+            if _clipboard_has win32yank.exe &&
                 { [ -n "${WSL_DISTRO_NAME:-}" ] ||
                     grep -qi microsoft /proc/version 2>/dev/null; }; then
-                printf '%s\n' wsl
+                echo wsl
                 return
             fi
 
             if [ -n "${WAYLAND_DISPLAY:-}" ] &&
                 _clipboard_has wl-copy wl-paste; then
-                printf '%s\n' wayland
+                echo wayland
                 return
             fi
 
             if [ -n "${DISPLAY:-}" ]; then
                 _clipboard_has xclip && {
-                    printf '%s\n' xclip
+                    echo xclip
                     return
                 }
                 _clipboard_has xsel && {
-                    printf '%s\n' xsel
+                    echo xsel
                     return
                 }
             fi
             ;;
     esac
-    return 0
+
+    if [ -n "${TMUX:-}" ] && _clipboard_has tmux; then
+        echo tmux
+    fi
 }
 
 _clipboard() {
     [ "$#" -eq 1 ] || {
-        printf 'clipboard: expected copy or paste\n' >&2
+        echo 'clipboard: expected copy or paste' >&2
         return 2
     }
 
     case "$(_clipboard_backend):$1" in
         mac:copy) pbcopy ;;
         mac:paste) pbpaste ;;
-        wayland:copy) wl-copy --type text/plain ;;
-        wayland:paste) wl-paste --type text ;;
+        wayland:copy) wl-copy ;;
+        wayland:paste) wl-paste ;;
         xclip:copy) xclip -selection clipboard -in ;;
         xclip:paste) xclip -selection clipboard -out ;;
         xsel:copy) xsel --clipboard --input ;;
         xsel:paste) xsel --clipboard --output ;;
         tmux:copy) tmux load-buffer - ;;
         tmux:paste) tmux save-buffer - ;;
-        wsl:copy)
-            powershell.exe -NoProfile -NonInteractive -Command '
-                $ErrorActionPreference = "Stop"
-                $utf8 = [Text.UTF8Encoding]::new($false, $true)
-                $reader = [IO.StreamReader]::new([Console]::OpenStandardInput(), $utf8, $false)
-                Set-Clipboard -Value ($reader.ReadToEnd())
-            '
-            ;;
-        wsl:paste)
-            powershell.exe -NoProfile -NonInteractive -Command '
-                $ErrorActionPreference = "Stop"
-                $bytes = [Text.Encoding]::UTF8.GetBytes([string](Get-Clipboard -Raw))
-                [Console]::OpenStandardOutput().Write($bytes, 0, $bytes.Length)
-            '
-            ;;
+        wsl:copy) win32yank.exe -i ;;
+        wsl:paste) win32yank.exe -o ;;
         *)
-            printf 'clipboard: no backend available\n' >&2
+            echo 'clipboard: no backend available' >&2
             return 1
             ;;
     esac
@@ -95,7 +80,8 @@ ccopy() {
         1)
             case "$1" in
                 -h|--help)
-                    printf 'Usage: ccopy [file ...]\nCopy stdin or one or more files to the clipboard.\n'
+                    echo 'Usage: ccopy [file ...]'
+                    echo 'Copy stdin or one or more files to the clipboard.'
                     ;;
                 *) cat "$1" | _clipboard copy ;;
             esac
@@ -110,13 +96,14 @@ cpaste() {
         1)
             case "$1" in
                 -h|--help)
-                    printf 'Usage: cpaste [file]\nWrite the clipboard to stdout or one file.\n'
+                    echo 'Usage: cpaste [file]'
+                    echo 'Write the clipboard to stdout or one file.'
                     ;;
                 *) _clipboard paste > "$1" ;;
             esac
             ;;
         *)
-            printf 'cpaste: expected at most one file\n' >&2
+            echo 'cpaste: expected at most one file' >&2
             return 2
             ;;
     esac
