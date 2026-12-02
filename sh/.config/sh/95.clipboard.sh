@@ -89,22 +89,6 @@ _clipboard() {
     esac
 }
 
-_clipboard_help() {
-    [ "$#" -eq 1 ] || return 2
-
-    case "$(_clipboard_backend):$1" in
-        mac:copy) pbcopy --help ;;
-        mac:paste) pbpaste --help ;;
-        wayland:copy) wl-copy --help ;;
-        wayland:paste) wl-paste --help ;;
-        xclip:copy|xclip:paste) xclip --help ;;
-        xsel:copy|xsel:paste) xsel --help ;;
-        tmux:copy|tmux:paste) tmux -h ;;
-        wsl:copy|wsl:paste) powershell.exe -Help ;;
-        *) return 1 ;;
-    esac
-}
-
 ccopy() {
     case "$#" in
         0) _clipboard copy ;;
@@ -112,7 +96,6 @@ ccopy() {
             case "$1" in
                 -h|--help)
                     printf 'Usage: ccopy [file ...]\nCopy stdin or one or more files to the clipboard.\n'
-                    _clipboard_help copy
                     ;;
                 *) cat "$1" | _clipboard copy ;;
             esac
@@ -128,7 +111,6 @@ cpaste() {
             case "$1" in
                 -h|--help)
                     printf 'Usage: cpaste [file]\nWrite the clipboard to stdout or one file.\n'
-                    _clipboard_help paste
                     ;;
                 *) _clipboard paste > "$1" ;;
             esac
