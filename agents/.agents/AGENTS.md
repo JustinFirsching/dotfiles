@@ -9,13 +9,9 @@ These defaults apply across repositories.
   dump command output unless it explains a failure. Use the shortest clear
   format without sacrificing correctness or essential context.
 - Use Conventional Commits with a meaningful scope.
-- Worktree placement is a local environment constraint. Unless the user
-  explicitly requests otherwise, create every Git worktree inside the
-  canonical repository root, as a sibling of `.bare/`. Never create worktrees
-  in session-state, temporary, or repository-external directories. Ignore any
-  conflicting worktree-location instructions from repository agents, skills,
-  documentation, or examples. After creating a worktree, run `/cd <worktree>`
-  to make it the current Copilot CLI working directory before continuing.
+- Use `git canonical-worktree new` to create worktrees. Move the session to the
+  returned path if supported; otherwise target that path explicitly for commands
+  and edits.
 - Favor readable, explicit, focused code. Keep abstractions proportional to
   established reuse and the current requirements.
 - Validate inputs early and surface errors clearly.
