@@ -11,7 +11,9 @@ repository/
 ```
 
 The root `.git` file points normal Git commands at `.bare`; no shell wrapper is
-needed. Add further worktrees with the grouped helper from the root:
+needed. Add further worktrees with the grouped helper. If omitted, the base is
+`HEAD` in the canonical repository; pass a base explicitly to choose another
+starting point:
 
 ```sh
 git canonical-worktree new feature/my-change origin/master
