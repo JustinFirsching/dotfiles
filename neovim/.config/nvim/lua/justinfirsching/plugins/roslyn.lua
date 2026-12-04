@@ -9,6 +9,11 @@ return {
     },
     init = function()
         vim.lsp.config("roslyn", {
+            settings = {
+                projects = {
+                    dotnet_enable_file_based_programs = false,
+                },
+            },
             handlers = {
                 ["razor/provideDynamicFileInfo"] = function()
                     return vim.NIL
