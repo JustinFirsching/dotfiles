@@ -1,7 +1,9 @@
 [user]
 	name = Justin Firsching
 	email = JustinFirsching@gmail.com
-	signingkey = 6D2DBF40ED8F62AB
+	signingkey = ~/.ssh/id_ed25519_signing
+[gpg]
+	format = ssh
 [commit]
 	gpgsign = true
 [core]

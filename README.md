@@ -31,7 +31,7 @@ This repo has evolved over time as I've switched between different setups. Here'
 - **neovim** - Text editor config
 
 ### Other stuff
-- **git** - Git configuration with GPG commit signing
+- **git** - Git configuration with SSH commit signing
 - **gnupg** - GPG agent config with graphical pinentry
 - **fonts** - Custom fonts
 - **opencode** - OpenCode AI assistant config
@@ -149,9 +149,15 @@ sudo pacman -S brightnessctl wireplumber pipewire pipewire-pulse \
 sudo pacman -S tmux zsh neovim fzf
 ```
 
-### GPG and Git signing
+### Git commit signing
 
-Git commits are automatically signed with GPG. The pinentry config uses terminal-based prompts on Linux and native GUI on macOS.
+Git automatically signs commits with the SSH key at `~/.ssh/id_ed25519_signing`.
+Make that key available before committing with this config. For GitHub to verify
+the signature, add its public key to your account as a signing key.
+
+### GnuPG
+
+The pinentry config uses terminal-based prompts on Linux and native GUI on macOS.
 
 ```bash
 # Linux - terminal-based passphrase entry
