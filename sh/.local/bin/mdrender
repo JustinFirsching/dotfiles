@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+
+from __future__ import annotations
+
+import argparse
+import errno
+import fcntl
+import hashlib
+import io
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import webbrowser
+from collections import deque
+from functools import partial
+from html import escape
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from socketserver import StreamRequestHandler, UnixStreamServer
+from string import Template
+from threading import Lock, Thread
+from typing import BinaryIO
+from urllib.error import URLError
+from urllib.parse import quote, unquote, urlsplit
+from urllib.request import Request, urlopen
+
+STATE_DIR = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "mdrender"
+SERVICE_SOCKET = STATE_DIR / "service.sock"
+SERVICE_LOG = STATE_DIR / "service.log"
+PROJECT_IDLE_SECONDS = 30 * 60
+
+PAGE = Template("""\
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>$title</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@latest/github-markdown.css">
+  <style>
+    body { margin: 0; }
+    .markdown-body { box-sizing: border-box; min-height: 100vh; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <main class="markdown-body">$content</main>
+  <script type="module">
+    setInterval(async () => {
+      try {
+        const response = await fetch(location.href, { method: 'HEAD', cache: 'no-store' });
+        if (response.ok && response.headers.get('X-Preview-Version') !== '$version') {
+          location.reload();
+        }
+      } catch (error) {
+        // The server may be restarting. Try again at the next interval.
+      }
+    }, 1000);
+
+    const sources = document.querySelectorAll(
+      '.highlight-source-mermaid pre, pre[lang="mermaid"], pre:has(> code.language-mermaid)'
+    );
+    if (sources.length) {
+      const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/+esm');
+      const dark = matchMedia('(prefers-color-scheme: dark)');
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark.matches ? 'dark' : 'default' });
+      dark.addEventListener('change', () => location.reload());
+      const nodes = Array.from(sources, source => {
+        const diagram = document.createElement('div');
+        diagram.textContent = source.textContent;
+        (source.closest('.highlight-source-mermaid') || source).replaceWith(diagram);
+        return diagram;
+      });
+      await mermaid.run({ nodes, suppressErrors: true });
+    }
+  </script>
+</body>
+</html>
+""")
+
+
+def render_markdown(text: str) -> str:
+    request = Request(
+        "https://api.github.com/markdown",
+        data=json.dumps({"text": text, "mode": "gfm"}).encode(),
+        headers={"Content-Type": "application/json", "Accept": "text/html"},
+    )
+    with urlopen(request, timeout=10) as response:
+        return response.read().decode()
+
+
+class PreviewHandler(SimpleHTTPRequestHandler):
+    def translate_path(self, path: str) -> str:
+        root = Path(self.directory)
+        relative = unquote(urlsplit(path).path).lstrip("/")
+        resolved = (root / relative).resolve()
+        if not resolved.is_relative_to(root):
+            raise ValueError("path escapes the preview directory")
+        return str(resolved)
+
+    def send_head(self) -> BinaryIO | None:
+        try:
+            request = urlsplit(self.path)
+            path = Path(self.translate_path(self.path))
+        except (OSError, RuntimeError, ValueError):
+            self.send_error(404)
+            return None
+        if path.is_dir():
+            if not request.path.endswith("/"):
+                return super().send_head()
+            return self.list_directory(str(path))
+        if not path.is_file():
+            self.send_error(404)
+            return None
+        if request.query != "render" and path.suffix.lower() not in (".md", ".markdown"):
+            return super().send_head()
+
+        try:
+            markdown = path.read_bytes()
+        except OSError:
+            self.send_error(404, "Markdown file is unavailable")
+            return None
+
+        version = hashlib.sha256(markdown).hexdigest()
+        status = 200
+        page = None
+        if self.command == "GET":
+            try:
+                content = render_markdown(markdown.decode())
+            except UnicodeDecodeError:
+                status, content = 400, "<p>The Markdown file must be UTF-8.</p>"
+            except (URLError, TimeoutError) as error:
+                status = 502
+                content = f"<p>GitHub could not render the Markdown: {escape(str(error))}</p>"
+            page = PAGE.substitute(title=escape(path.name), version=version, content=content).encode()
+
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("X-Preview-Version", version)
+        self.send_header("Cache-Control", "no-store")
+        if page is not None:
+            self.send_header("Content-Length", str(len(page)))
+        self.end_headers()
+        return io.BytesIO(page) if page is not None else None
+
+    def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
+        # Skip access logs because the browser checks for saves every second.
+        pass
+
+
+class ServiceLog(io.TextIOBase):
+    def __init__(self) -> None:
+        self.lines: deque[str] = deque(maxlen=200)
+        self.pending = ""
+        self.lock = Lock()
+        if SERVICE_LOG.exists():
+            with SERVICE_LOG.open(encoding="utf-8", errors="replace") as log:
+                self.lines.extend(line.rstrip("\n") for line in log)
+
+    def write(self, text: str) -> int:
+        with self.lock:
+            lines = (self.pending + text).split("\n")
+            self.pending = lines.pop()
+            if lines:
+                self.lines.extend(lines)
+                SERVICE_LOG.write_text("\n".join(self.lines) + "\n", encoding="utf-8")
+        return len(text)
+
+
+def serve(background: bool = False) -> None:
+    STATE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    STATE_DIR.chmod(0o700)
+    projects: dict[str, tuple[Path, float]] = {}
+    projects_lock = Lock()
+
+    class ProjectHandler(PreviewHandler):
+        def send_head(self) -> BinaryIO | None:
+            name = urlsplit(self.path).path.lstrip("/").partition("/")[0]
+            if not name:
+                with projects_lock:
+                    now = time.monotonic()
+                    active = sorted(name for name, (_, expiry) in projects.items() if expiry > now)
+                links = "".join(
+                    f'<li><a href="/{name}/">{escape(unquote(name))}</a></li>'
+                    for name in active
+                )
+                page = f"<!doctype html><meta charset=utf-8><title>mdrender projects</title><ul>{links}</ul>".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(page)))
+                self.end_headers()
+                return io.BytesIO(page)
+            with projects_lock:
+                now = time.monotonic()
+                project = projects.get(name)
+                root = None
+                if project is not None and project[1] > now:
+                    root = project[0]
+                    projects[name] = (root, now + PROJECT_IDLE_SECONDS)
+            if root is None:
+                self.send_error(404, "Unknown project")
+                return None
+            self.directory = str(root)
+            return super().send_head()
+
+        def translate_path(self, path: str) -> str:
+            # Keep the original URL for redirects and directory listing links.
+            relative = urlsplit(path).path.lstrip("/").partition("/")[2]
+            return super().translate_path("/" + relative.lstrip("/"))
+
+    class ControlHandler(StreamRequestHandler):
+        def handle(self) -> None:
+            self.connection.settimeout(2)
+            try:
+                request = json.loads(self.rfile.readline(65536))
+                action = request["action"]
+                url = base_url
+                if action == "register":
+                    root = Path(request["root"]).resolve()
+                    if not root.is_dir():
+                        raise ValueError(f"not a directory: {root}")
+                    name = project = quote(request.get("name") or root.name or "root", safe="")
+                    suffix = 2
+                    with projects_lock:
+                        while project in projects and projects[project][0] != root:
+                            project = f"{name}-{suffix}"
+                            suffix += 1
+                        projects[project] = (root, time.monotonic() + PROJECT_IDLE_SECONDS)
+                    url += project + "/"
+                elif action not in ("status", "stop"):
+                    raise ValueError("unknown service request")
+                self.wfile.write(json.dumps({"url": url}).encode() + b"\n")
+                if action == "stop":
+                    http.shutdown()
+            except (KeyError, TypeError, ValueError, OSError) as error:
+                self.wfile.write(json.dumps({"error": str(error)}).encode() + b"\n")
+
+    with (STATE_DIR / "service.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return  # Another client already started the service.
+
+        if background:
+            sys.stdout = sys.stderr = ServiceLog()
+        if SERVICE_SOCKET.is_socket():
+            SERVICE_SOCKET.unlink()
+        with ThreadingHTTPServer(("127.0.0.1", 0), ProjectHandler) as http:
+            base_url = f"http://127.0.0.1:{http.server_port}/"
+            with UnixStreamServer(str(SERVICE_SOCKET), ControlHandler) as control:
+                print(base_url, flush=True)
+                Thread(target=control.serve_forever, daemon=True).start()
+                try:
+                    http.serve_forever()
+                finally:
+                    control.shutdown()
+                    SERVICE_SOCKET.unlink(missing_ok=True)
+
+
+def service_request(action: str, root: Path | None = None, name: str | None = None) -> str:
+    request = {"action": action, "root": str(root) if root is not None else None, "name": name}
+    with socket.socket(socket.AF_UNIX) as connection:
+        connection.settimeout(2)
+        connection.connect(str(SERVICE_SOCKET))
+        connection.sendall(json.dumps(request).encode() + b"\n")
+        with connection.makefile("rb") as response:
+            line = response.readline(65536)
+    if not line:
+        raise ConnectionRefusedError("service closed the connection")
+    reply = json.loads(line)
+    if "error" in reply:
+        raise ValueError(reply["error"])
+    return str(reply["url"])
+
+
+def register_project(root: Path, name: str | None = None) -> str:
+    deadline = time.monotonic() + 5
+    process: subprocess.Popen[bytes] | None = None
+    while True:
+        try:
+            return service_request("register", root, name)
+        except (FileNotFoundError, ConnectionRefusedError, ConnectionResetError, BrokenPipeError):
+            exit_code = process.poll() if process is not None else None
+            if exit_code not in (None, 0) or time.monotonic() >= deadline:
+                raise ValueError(f"could not start the service; see {SERVICE_LOG}") from None
+            if process is None or exit_code == 0:
+                process = subprocess.Popen(
+                    [sys.executable, str(Path(__file__).resolve()), "serve", "--background"],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+            time.sleep(0.1)
+
+
+def git_project(directory: Path) -> tuple[Path, str | None] | None:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(directory), "rev-parse", "--path-format=absolute",
+             "--show-toplevel", "--git-dir", "--git-common-dir"],
+            capture_output=True, text=True,
+        )
+    except (OSError, UnicodeError):
+        return None
+    paths = result.stdout.splitlines()
+    if result.returncode or len(paths) != 3:
+        return None
+    root, git_dir, common_dir = (Path(path).resolve() for path in paths)
+    if not directory.is_relative_to(root):
+        return None
+    if git_dir == common_dir:
+        return root, None
+
+    repository = common_dir.parent.name if common_dir.name in (".git", ".bare") else common_dir.stem
+    return root, f"{repository}--{root.name}"
+
+
+def open_preview(file: Path, root: Path | None = None, fallback_root: Path | None = None) -> None:
+    file = file.resolve()
+    if not file.is_file():
+        raise ValueError(f"not a file: {file}")
+    git_root, name = git_project(file.parent) or (None, None)
+    root = (root or git_root or fallback_root or file.parent).resolve()
+    if not file.is_relative_to(root):
+        root = git_root or file.parent
+    base_url = register_project(root, name if root == git_root else None)
+    relative_url = quote(file.relative_to(root).as_posix())
+    url = f"{base_url}{relative_url}?render"
+    if not webbrowser.open(url):
+        raise ValueError(f"could not open a browser; preview at {url}")
+
+
+def serve_directory(path: Path, port: int) -> None:
+    root = path.resolve()
+    if root.is_file():
+        root = root.parent
+    if not root.is_dir():
+        raise ValueError(f"not a file or directory: {root}")
+    if not 0 <= port <= 65535:
+        raise ValueError("--port must be between 0 and 65535")
+    handler = partial(PreviewHandler, directory=root)
+    with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
+        print(f"http://127.0.0.1:{server.server_port}/", flush=True)
+        server.serve_forever()
+
+
+def main() -> None:
+    argv = sys.argv[1:]
+    command = None
+    if argv and argv[0] in ("open", "serve", "status", "stop"):
+        command, *argv = argv
+
+    parser = argparse.ArgumentParser(
+        prog=f"mdrender {command}" if command else None,
+        description="Preview Markdown in your browser.",
+        epilog="Service commands: mdrender serve, mdrender status, mdrender stop.",
+    )
+    if command is None or command == "open":
+        parser.add_argument("file")
+        parser.add_argument("--root", help="Directory to serve (defaults to the Git root or file's parent)")
+        parser.add_argument("--fallback-root", help="Directory to use if no Git root is found")
+    elif command == "serve":
+        parser.add_argument("path", nargs="?", help="Serve just this directory in the foreground")
+        parser.add_argument("--port", type=int, help="Port for a standalone directory")
+        parser.add_argument("--background", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    try:
+        if command is None or command == "open":
+            open_preview(
+                Path(args.file),
+                Path(args.root) if args.root is not None else None,
+                Path(args.fallback_root) if args.fallback_root is not None else None,
+            )
+        elif command == "serve":
+            if args.path is not None:
+                serve_directory(Path(args.path), args.port if args.port is not None else 0)
+            else:
+                if args.port is not None:
+                    parser.error("--port requires a path")
+                serve(args.background)
+        else:
+            print(service_request(command))
+    except KeyboardInterrupt:
+        pass
+    except (FileNotFoundError, ConnectionRefusedError):
+        parser.exit(1, "mdrender: service is not running\n")
+    except ValueError as error:
+        parser.exit(1, f"mdrender: {error}\n")
+    except OSError as error:
+        parser.exit(75 if error.errno == errno.EADDRINUSE else 1, f"mdrender: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
