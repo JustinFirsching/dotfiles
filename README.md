@@ -36,6 +36,7 @@ This repo has evolved over time as I've switched between different setups. Here'
 - **fonts** - Custom fonts
 - **opencode** - OpenCode AI assistant config
 - **omp** - Oh My Pi agent configuration
+- **aoe** - Agent of Empires config and tmux session picker integration
 
 ## Installation
 
@@ -50,6 +51,9 @@ stow -t ~ waybar
 
 # Install OMP agent config
 stow -t ~ omp
+
+# Install AoE config and tmux session picker integration
+stow -t ~ tmux aoe
 
 # Install multiple at once
 stow -t ~ zsh tmux neovim foot

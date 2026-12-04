@@ -9,12 +9,12 @@ compaction_reminder_percent = 75
 default_agent = "omp"
 max_concurrent_workers = 100
 node_path = ""
-offer_structured_in_new_session = false
 rate_limit_auto_resume = false
 replay_events = 0
 restrict_agents = false
 show_tool_durations = true
 silent_orphan_grace_secs = 120
+structured_view = "off"
 
 [auth]
 persist_sessions = true
@@ -65,13 +65,12 @@ click_action = "live_send"
 confirm_before_quit = true
 confirm_delete = true
 conversation_summary = false
-daemon_sidebar = true
 default_attach_mode = "tmux"
 default_tool = "omp"
 delete_to_trash = true
 favorites_first = true
 host_tab_title = true
-inherit_host_environment = false
+inherit_host_environment = true
 live_send_exit_chord = "C-q"
 live_send_leader = "C-b"
 live_send_on_view_switch = false
@@ -81,7 +80,7 @@ new_session_mode = "match_default"
 opencode_preassign_session_id = false
 pre_trust_agent_folders = false
 prevent_sleep_idle_grace_minutes = 15
-prevent_sleep_when_active = false
+prevent_sleep_when_active = true
 restart_wake_message = "wake up: pick up what you were doing"
 row_tag = "branch"
 session_id_poller_max_threads = 50
@@ -93,15 +92,15 @@ smart_rename_agent = ""
 snooze_duration_minutes = 30
 strict_hotkeys = false
 tie_workdir_to_name = true
-trash_retention_days = 30
+trash_retention_minutes = 43200
 unread_indicator = true
-yolo_mode_default = false
+yolo_mode_default = true
 
 [skills]
 auto_propagate = false
 
 [sound]
-enabled = false
+enabled = true
 
 [status_hooks]
 enabled = false
@@ -127,7 +126,7 @@ update_check_mode = "notify"
 [web]
 notifications_enabled = true
 notify_on_error = true
-notify_on_idle = false
+notify_on_idle = true
 notify_on_waiting = true
 notify_on_wake_fire = true
 
