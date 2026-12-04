@@ -1,6 +1,9 @@
 export EDITOR=nvim
 export TERMINAL=st
-export BROWSER=brave
+case "$(uname -s)" in
+    Darwin) export BROWSER=open ;;
+    Linux) export BROWSER=xdg-open ;;
+esac
 export SHELL="$(command -v zsh)"
 
 export PS1="%n@%M:%c$ "
