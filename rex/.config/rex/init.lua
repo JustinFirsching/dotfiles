@@ -1,12 +1,5 @@
 require("justinfirsching.tabs")
-
-rex.bind("ctrl+b>shift+5", "pane.split.right")
-rex.bind("ctrl+b>shift+'", "pane.split.down")
-rex.bind("ctrl+b>x", "pane.close")
-rex.bind("ctrl+b>h", "pane.focus.left")
-rex.bind("ctrl+b>j", "pane.focus.down")
-rex.bind("ctrl+b>k", "pane.focus.up")
-rex.bind("ctrl+b>l", "pane.focus.right")
+require("justinfirsching.pane_navigation")
 
 rex.bind("ctrl+b>ctrl+p", "session.switch")
 rex.bind("ctrl+b>s", "session.switch")
