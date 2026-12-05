@@ -1,6 +1,7 @@
 require("justinfirsching.tabs")
 require("justinfirsching.pane_navigation")
 require("justinfirsching.pane_layout")
+require("justinfirsching.pane_resize")
 
 rex.bind("ctrl+b>ctrl+p", "session.switch")
 rex.bind("ctrl+b>s", "session.switch")
