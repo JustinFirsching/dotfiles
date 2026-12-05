@@ -1,4 +1,4 @@
 # Directory configuration
-.dirrc
+.envrc
 .env
 .env.*.local
