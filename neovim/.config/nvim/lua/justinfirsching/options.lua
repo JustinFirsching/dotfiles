@@ -1,4 +1,5 @@
 vim.opt.autoindent = true
+vim.opt.termguicolors = true
 vim.opt.clipboard = 'unnamedplus'
 vim.opt.colorcolumn = '80'
 vim.opt.expandtab = true
