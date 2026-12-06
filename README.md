@@ -67,6 +67,19 @@ stow -t ~ -D hyprland
 
 ## Notes
 
+### Pi coding-agent configuration
+
+The `pi` package manages `~/.pi/agent/settings.json`, keybindings, and OpenTUI
+preferences; personal extensions load from the separate
+`github.com/JustinFirsching/pi-extensions` repository. The stash uses fixed
+`Ctrl+S` to toggle,
+`Ctrl+Shift+S` to open its manager, and `x` to delete a draft. The queue manager
+opens with fixed `Ctrl+Shift+Q` (delete/send-now/undo are `x`/`s`/`u`). Use
+`--no-folding` so `~/.pi` remains a real directory for
+credentials, sessions, model caches, and installed packages.
+Runtime state stays in `~/.pi` and is not stored in this repository. To remove
+only the config links later, run `stow --no-folding -t ~ -D pi`.
+
 ### Hyprland setup
 
 My Hyprland config is split into multiple files for organization:
