@@ -1,0 +1,41 @@
+{
+  "packages": [
+    "npm:pi-web-access",
+    "npm:pi-btw",
+    "npm:pi-rewind-hook",
+    "npm:@tintinweb/pi-subagents",
+    "npm:@juicesharp/rpiv-ask-user-question",
+    "npm:@narumitw/pi-goal"
+  ],
+  "lastChangelogVersion": "1.8.0",
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-rewind-hook\",\"scope\":\"user\"}": "1.8.9",
+    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3",
+    "{\"source\":\"npm:@narumitw/pi-goal\",\"scope\":\"user\"}": "0.55.12",
+    "{\"source\":\"npm:pi-memory\",\"scope\":\"user\"}": "0.4.2"
+  },
+  "defaultProvider": "github-copilot",
+  "defaultModel": "gpt-6-luna",
+  "defaultThinkingLevel": "high",
+  "treeFilterMode": "no-tools",
+  "collapseChangelog": false,
+  "compaction": {
+    "enabled": true
+  },
+  "tuiMode": "fullscreen",
+  "rewind": {
+    "silentCheckpoints": true
+  },
+  "defaultTools": [
+    "+codemode"
+  ],
+  "enabledModels": [
+    "github-copilot/gpt-6-luna",
+    "github-copilot/gpt-6.2-sol",
+    "github-copilot/claude-opus-5.5"
+  ],
+  "fullscreenExitOutput": "transcript",
+  "theme": "gruvbox-dark",
+  "hideThinkingBlock": true
+}
