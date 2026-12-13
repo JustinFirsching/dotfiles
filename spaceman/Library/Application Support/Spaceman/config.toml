@@ -1,0 +1,85 @@
+# Spaceman configuration.
+version = 1
+
+[settings]
+mouse_follows_focus = "display"
+
+# Main display
+[[workspaces]]
+workspace = 6
+monitor = "main"
+
+[[workspaces]]
+workspace = 7
+monitor = "main"
+
+# Secondary display
+[[workspaces]]
+workspace = 9
+monitor = "C86A3122-121C-41C2-9260-D59657E2F244"
+
+[[workspaces]]
+workspace = 10
+monitor = "C86A3122-121C-41C2-9260-D59657E2F244"
+
+# Match the supported Hyprland keybindings from keybinds.conf.
+# Spaceman's shortcut commands do not support arbitrary exec actions or modes.
+[shortcuts]
+defaults = false
+modifier = "alt"
+
+[shortcuts.bindings]
+# Window focus (vim-style)
+"alt+h" = "focus left"
+"alt+j" = "focus down"
+"alt+k" = "focus up"
+"alt+l" = "focus right"
+
+# Move windows (vim-style)
+"alt+shift+h" = "move-direction left"
+"alt+shift+j" = "move-direction down"
+"alt+shift+k" = "move-direction up"
+"alt+shift+l" = "move-direction right"
+
+# Layout and window actions
+"alt+b" = "layout"
+"alt+v" = "layout"
+"alt+f" = "fullscreen"
+"alt+shift+space" = "float"
+
+# Workspaces 1-10
+"alt+1" = "switch 1"
+"alt+2" = "switch 2"
+"alt+3" = "switch 3"
+"alt+4" = "switch 4"
+"alt+5" = "switch 5"
+"alt+6" = "switch 6"
+"alt+7" = "switch 7"
+"alt+8" = "switch 8"
+"alt+9" = "switch 9"
+"alt+0" = "switch 10"
+
+# Move focused window to workspace 1-10
+"alt+shift+1" = "move 1"
+"alt+shift+2" = "move 2"
+"alt+shift+3" = "move 3"
+"alt+shift+4" = "move 4"
+"alt+shift+5" = "move 5"
+"alt+shift+6" = "move 6"
+"alt+shift+7" = "move 7"
+"alt+shift+8" = "move 8"
+"alt+shift+9" = "move 9"
+"alt+shift+0" = "move 10"
+
+# Move the current workspace to the adjacent display
+"alt+shift+," = "move-workspace prev"
+"alt+shift+." = "move-workspace next"
+"alt+[" = "switch prev"
+"alt+]" = "switch next"
+"alt+=" = "balance"
+
+[[rules]]
+bundle_id = "com.spotify.client"
+action = "route"
+workspace = 9
+
