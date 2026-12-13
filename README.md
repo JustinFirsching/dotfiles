@@ -28,6 +28,7 @@ This repo has evolved over time as I've switched between different setups. Here'
 - **zsh** - Shell configuration
 - **bash** - Bash configs (mostly unused now)
 - **tmux** - Terminal multiplexer with project switcher scripts
+- **rex** - Rex terminal multiplexer configuration and Gruvbox Dark palette
 - **neovim** - Text editor config
 
 ### Other stuff
@@ -56,6 +57,9 @@ stow -t ~ omp
 # Install Pi coding-agent config without folding ~/.pi into a repo symlink
 stow --no-folding -t ~ pi
 
+# Install Rex configuration
+stow -t ~ rex
+
 # Install AoE config and tmux session picker integration
 stow -t ~ tmux aoe
 
@@ -70,6 +74,20 @@ stow -t ~ -D hyprland
 ```
 
 ## Notes
+
+### Rex configuration and theme
+
+The `rex` package stows `~/.config/rex/init.lua` and the `Gruvbox Dark.ghostty`
+palette. Rex's `init.lua` configures server-side bindings and actions; it cannot
+import or select the Rex.app theme while the file loads because no client is in
+scope. Rex event handlers (`rex.on`) only run in standalone `rex do` scripts,
+not in `init.lua`.
+
+Import the palette once in Rex.app under **Settings → Themes → Import Theme**,
+then select **Gruvbox Dark** for dark mode if it was not selected automatically.
+Rex stores the imported custom theme and selection in the app, so the `.ghostty`
+source file is not needed on that Mac after import. Keep the file in the repo if
+you want to import the palette on another Mac.
 
 ### Pi coding-agent configuration
 
