@@ -22,7 +22,7 @@ This repo has evolved over time as I've switched between different setups. Here'
 - **X11** - Xresources and other X11 bits
 
 ### macOS
-- **aerospace** - Tiling window manager for macOS
+- **spaceman** - Spaceman workspace shortcuts
 
 ### Shell & Terminal
 - **zsh** - Shell configuration
@@ -197,5 +197,5 @@ sudo pacman -S network-manager-applet
 ## Platform support
 
 - **Arch Linux** - Primary platform, everything works
-- **macOS** - Aerospace config for tiling, terminal stuff works
+- **macOS** - Spaceman workspace shortcuts; terminal setup works
 - **Other distros** - Should work but might need package name adjustments
