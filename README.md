@@ -36,6 +36,7 @@ This repo has evolved over time as I've switched between different setups. Here'
 - **fonts** - Custom fonts
 - **opencode** - OpenCode AI assistant config
 - **omp** - Oh My Pi agent configuration
+- **pi** - Pi coding-agent settings, keybindings, and personal extensions
 - **aoe** - Agent of Empires config and tmux session picker integration
 
 ## Installation
@@ -51,6 +52,9 @@ stow -t ~ waybar
 
 # Install OMP agent config
 stow -t ~ omp
+
+# Install Pi coding-agent config without folding ~/.pi into a repo symlink
+stow --no-folding -t ~ pi
 
 # Install AoE config and tmux session picker integration
 stow -t ~ tmux aoe
@@ -69,8 +73,11 @@ stow -t ~ -D hyprland
 
 ### Pi coding-agent configuration
 
-The `pi` package manages `~/.pi/agent/settings.json`, keybindings, and OpenTUI
-preferences; personal extensions load from the separate
+The `pi` package manages `~/.pi/agent/settings.json`, keybindings, and a
+`~/.local/bin/pi` launcher. The launcher stores sessions in
+`<git-common-dir>/pi-sessions`, so linked worktrees share a session directory;
+outside a Git repository it leaves Pi's normal session behavior unchanged.
+Personal extensions load from the separate
 `github.com/JustinFirsching/pi-extensions` repository. The stash uses fixed
 `Ctrl+S` to toggle,
 `Ctrl+Shift+S` to open its manager, and `x` to delete a draft. The queue manager
