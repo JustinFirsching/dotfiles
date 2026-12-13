@@ -7,13 +7,6 @@ autoload -Uz compinit bashcompinit
 compinit
 bashcompinit
 # End of lines added by compinstall
-# Lines configured by zsh-newuser-install
-HISTFILE=~/.histfile
-HISTSIZE=1000
-SAVEHIST=100000
-setopt glob markdirs appendhistory histignorespace histreduceblanks incappendhistory
-# End of lines configured by zsh-newuser-install
-
 if [[ -f ~/.zprofile ]]; then
     . ~/.zprofile
 fi
