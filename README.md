@@ -60,6 +60,9 @@ stow --no-folding -t ~ pi
 # Install Rex configuration
 stow -t ~ rex
 
+# Install Spaceman config without folding its Application Support directory
+stow --no-folding -t ~ spaceman
+
 # Install AoE config and tmux session picker integration
 stow -t ~ tmux aoe
 
