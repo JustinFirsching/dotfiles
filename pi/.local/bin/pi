@@ -1,0 +1,16 @@
+#!/bin/sh
+# Keep Pi sessions alongside the Git repository metadata. Because this uses
+# --git-common-dir, linked worktrees of the same repository share their sessions.
+
+PI_REAL_BIN=${PI_REAL_BIN:-"$HOME/.bun/bin/pi"}
+if [ ! -x "$PI_REAL_BIN" ]; then
+    printf 'pi wrapper: Pi executable not found at %s (set PI_REAL_BIN to override)\n' "$PI_REAL_BIN" >&2
+    exit 127
+fi
+
+if _pi_common_dir=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    PI_CODING_AGENT_SESSION_DIR="$_pi_common_dir/pi-sessions"
+    export PI_CODING_AGENT_SESSION_DIR
+fi
+
+exec "$PI_REAL_BIN" "$@"
