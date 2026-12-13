@@ -11,7 +11,8 @@ repository/
 ```
 
 The root `.git` file points normal Git commands at `.bare`; no shell wrapper is
-needed. Add further worktrees with the grouped helper. If omitted, the base is
+needed. The initial worktree is locked so `git worktree prune` cannot remove it.
+Add further worktrees with the grouped helper. If omitted, the base is
 `HEAD` in the canonical repository; pass a base explicitly to choose another
 starting point:
 
