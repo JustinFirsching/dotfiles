@@ -11,22 +11,15 @@ if [[ -f ~/.zprofile ]]; then
     . ~/.zprofile
 fi
 
-function __load_settings(){
-    local config="$1"
-    if [ -d "$config" ]; then
-        local src
-        for src in "${config%%/}"/**/*(N-.); do
-            bn=$(basename -- "$src")
-            # Don't load README files
-            [ "${bn%.*}" != "README" ] && . $src
-        done
-    elif [ -f "$config" ]; then
-        bn=$(basename -- "$config")
-        # Don't load README files
-        [ "${bn%.*}" != "README" ] && . $config
-    fi
-}
-__load_settings "$HOME/.config/sh"
-__load_settings "$HOME/.config/zsh"
+# Load shared and zsh-specific fragments by prefix; zsh-specific wins ties.
+for _dotfiles_prefix in {00..99}; do
+    for _dotfiles_config in \
+        "$HOME/.config/sh/${_dotfiles_prefix}".*.sh(N-.) \
+        "$HOME/.config/zsh/${_dotfiles_prefix}".*.zsh(N-.)
+    do
+        source "$_dotfiles_config"
+    done
+done
+unset _dotfiles_config _dotfiles_prefix
 
 [[ "$TERM_PROGRAM" == "vscode" ]] || source tmux-loop

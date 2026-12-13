@@ -1,21 +1,20 @@
 #!/bin/bash
 
-function __load_settings(){
-    local config=$1
-    if [ -d "$config" ]; then
-        local scripts=$(find -L $config -type f)
+case $- in
+    *i*) ;;
+    *) return ;;
+esac
 
-        local src
-        for src in $scripts; do
-            bn=$(basename -- "$src")
-            # Don't load README files
-            [ "${bn%.*}" != "README" ] && source $src
-        done
-    elif [ -f "$config" ]; then
-        [ "${bn%.*}" != "README" ] && source $config
-    fi
-}
+# Load shared and Bash-specific fragments by prefix; Bash-specific wins ties.
+for _dotfiles_prefix in {00..99}; do
+    for _dotfiles_config in \
+        "$HOME/.config/sh/${_dotfiles_prefix}".*.sh \
+        "$HOME/.config/bash/${_dotfiles_prefix}".*.sh
+    do
+        [ -f "$_dotfiles_config" ] || continue
+        source "$_dotfiles_config"
+    done
+done
+unset _dotfiles_config _dotfiles_prefix
 
-__load_settings "$HOME/.config/sh"
-__load_settings "$HOME/.config/bash"
 source tmux-loop
