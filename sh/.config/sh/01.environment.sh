@@ -5,7 +5,4 @@ case "$(uname -s)" in
     Linux) export BROWSER=xdg-open ;;
 esac
 export GPG_TTY=$TTY
-
-path_prepend "$HOME/.local/bin"
-
 export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/default-runtime}
