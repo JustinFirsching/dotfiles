@@ -26,3 +26,5 @@
 [alias]
     uncommit = reset --soft HEAD^
     cwt = canonical-worktree
+[gpg "ssh"]
+	allowedSignersFile = ~/.ssh/allowed_signers
