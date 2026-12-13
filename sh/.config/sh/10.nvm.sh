@@ -3,7 +3,7 @@
 # curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 
-for __nvm_source_dir in "${NVM_SOURCE_DIR:-}" "/opt/homebrew/opt/nvm" "/usr/local/opt/nvm" "$NVM_DIR"; do
+for __nvm_source_dir in "${NVM_SOURCE_DIR:-}" "/opt/homebrew/opt/nvm" "/usr/local/opt/nvm" "$NVM_DIR" "/usr/share/nvm"; do
     [ -n "$__nvm_source_dir" ] || continue
     [ -f "$__nvm_source_dir/nvm.sh" ] || continue
     break
