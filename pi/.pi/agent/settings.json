@@ -37,9 +37,10 @@
     "+codemode"
   ],
   "enabledModels": [
+    "github-copilot/claude-opus-5.5",
     "github-copilot/gpt-6-luna",
-    "github-copilot/gpt-6.2-sol",
-    "github-copilot/claude-opus-5.5"
+    "github-copilot/gpt-6-sol",
+    "github-copilot/gpt-6.2-sol"
   ],
   "fullscreenExitOutput": "transcript",
   "theme": "gruvbox-dark",
