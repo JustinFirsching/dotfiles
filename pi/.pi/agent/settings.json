@@ -6,6 +6,7 @@
     "npm:@tintinweb/pi-subagents",
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:@narumitw/pi-goal",
+    "npm:@harms-haus/pi-cwd",
     "git:github.com/JustinFirsching/pi-extensions@master"
   ],
   "extensions": [
