@@ -10,8 +10,6 @@
 	logAllRefUpdates = true
 [init]
 	defaultBranch = master
-[credential]
-	helper = store
 [pull]
     rebase = true
 [push]
