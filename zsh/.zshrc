@@ -22,4 +22,6 @@ for _dotfiles_prefix in {00..99}; do
 done
 unset _dotfiles_config _dotfiles_prefix
 
-[[ "$TERM_PROGRAM" == "vscode" ]] || source tmux-loop
+if command -v maybe_start_tmux_loop >/dev/null 2>&1; then
+    maybe_start_tmux_loop
+fi
